@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LensDump Image Fix
 // @namespace    https://github.com
-// @version      1.0
+// @version      1.1
 // @description  Monitor all DOM and replace image tags on LensDump with blobs that use a referrer.
 // @author       MiM
 // @match        *://*/*
@@ -18,7 +18,7 @@
     const CACHE_NAME = 'lensdump-media-cache';
     const USE_MD = true;
     const MAX_CACHE_ITEMS = 200;
-    const targetPattern = /^https:\/\/[a-z0-9]+\.l3n\.co\/(?:i\/)?([A-Za-z0-9]+)\..*$/;
+    const targetPattern = /^https:\/\/[a-z0-9]+\.(?:l3n\.co|lensdump\.com)\/(?:i\/)?([A-Za-z0-9]+)\..*$/;
 
     async function limitCacheSize(cache, maxItems) {
         const keys = await cache.keys();
@@ -27,6 +27,7 @@
         }
     }
 
+    // No longer used with the API change
     function getDownloadLink(id) {
         const urlTemplate = "https://lensdump.com/i/{id}"
         return new Promise((resolve, reject) => {
@@ -103,12 +104,15 @@
                 if (cachedResponse) {
                     const blob = await cachedResponse.blob();
                     img.src = URL.createObjectURL(blob);
+                    img.width = 400;
                     return;
                 }
 
                 (async function() {
                     // Image link expires in a day
-                    const url = await getDownloadLink(imageId);
+                    // Changed to just require logged in and needs the api style link.
+                    //const url = await getDownloadLink(imageId);
+                    const url = `https://lensdump.com/api/2/files/${imageId}/download`
                     if (url) {
                         // Can also uncomment this and just replace the link with the timed one, ignoring cache.
                         //img.src = url;
@@ -129,6 +133,7 @@
                                     await cache.put(originalSrc, responseToCache);
                                     await limitCacheSize(cache, MAX_CACHE_ITEMS);
                                     img.src = URL.createObjectURL(blob);
+                                    img.width = 400;
                                 }
                             }
                         });
